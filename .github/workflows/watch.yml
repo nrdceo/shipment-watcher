@@ -2,8 +2,16 @@ name: Shipment watcher
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # every 5 minutes (GitHub may run it a bit later)
+    - cron: "*/5 * * * *"   # every 5 minutes (GitHub often runs it 5-15 min late)
   workflow_dispatch:         # lets you run it manually with a button
+
+permissions:
+  contents: read
+
+# Never run two checks at once (they'd race on the saved state).
+concurrency:
+  group: shipment-watcher
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -12,22 +20,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Restores the most recent "state-*" cache (the previous run's state.json).
       - name: Load last saved state
         uses: actions/cache/restore@v4
         with:
           path: state.json
-          key: state-${{ github.run_id }}
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: state-
 
       - name: Check tracking
         env:
           TRACKING_URL: ${{ secrets.TRACKING_URL }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-        run: python watch_once.py
+        run: python3 watch_once.py
 
+      # Cache entries are immutable, so each run saves under a new unique key.
       - name: Save state
-        if: always()
+        if: always() && hashFiles('state.json') != ''
         uses: actions/cache/save@v4
         with:
           path: state.json
-          key: state-${{ github.run_id }}
+          key: state-${{ github.run_id }}-${{ github.run_attempt }}
