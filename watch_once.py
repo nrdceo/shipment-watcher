@@ -175,6 +175,12 @@ def main():
     log(f"Fetched OK: status={current['status']}, {len(current['traces'])} scans, "
         f"latest {latest[0]}: {translate(latest[1])}")
 
+    if os.environ.get("TEST_ALERT") == "true":  # manual test from the Actions page
+        notify(f"TEST - SHIPMENT UPDATE - {current['label']}",
+               f"This is a test. Real alerts look like this.\n"
+               f"Latest scan {latest[0]}: {translate(latest[1])}", "high")
+        return  # leave saved state untouched
+
     last = state.get("last")
     if last is None:
         msg = (f"Watching {current['label']}. Status: {current['status']}. "

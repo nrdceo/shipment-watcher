@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "*/5 * * * *"   # every 5 minutes (GitHub often runs it 5-15 min late)
   workflow_dispatch:         # lets you run it manually with a button
+    inputs:
+      test_alert:
+        description: "Send a test high-priority alert to your phone"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,6 +37,7 @@ jobs:
         env:
           TRACKING_URL: ${{ secrets.TRACKING_URL }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_ALERT: ${{ inputs.test_alert }}
         run: python3 watch_once.py
 
       # Cache entries are immutable, so each run saves under a new unique key.
