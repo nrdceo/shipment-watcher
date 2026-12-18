@@ -99,7 +99,13 @@ def fetch():
         "courier_number": s.get("outer_carrier_tracking_number") or "",
         "ext_number": s.get("ext_number") or "",
         "traces": traces,
+        # every other field the server sends, so ANY change gets noticed
+        "other": {k: v for k, v in s.items() if k not in WATCHED_FIELDS},
     }
+
+
+WATCHED_FIELDS = {"status", "pod", "outer_carrier_code", "outer_carrier_tracking_number",
+                  "ext_number", "traces"}
 
 
 def describe_changes(old, new):
@@ -118,6 +124,11 @@ def describe_changes(old, new):
             changes.append(f"{label}: '{old.get(key, '')}' -> '{new[key]}'")
     if not old.get("pod") and new["pod"]:
         changes.append("DELIVERED (proof of delivery recorded)")
+    if "other" in old:  # states saved before this field existed skip this check once
+        old_o, new_o = old["other"], new["other"]
+        for key in sorted(set(old_o) | set(new_o)):
+            if old_o.get(key) != new_o.get(key):
+                changes.append(f"{key}: '{old_o.get(key, '')}' -> '{new_o.get(key, '')}'")
     return changes
 
 
